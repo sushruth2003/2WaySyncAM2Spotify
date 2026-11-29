@@ -37,15 +37,18 @@ document.addEventListener('DOMContentLoaded', function() {
         authButton.addEventListener('click', async function() {
             try {
                 // Request user authorization
-                music =  MusicKit.getInstance();
+                const music = MusicKit.getInstance();
                 const userToken = await music.authorize();
-                fetch('/user-token', {
+                const response = await fetch('/user-token', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ userToken })
                 });
+                if (!response.ok) {
+                    throw new Error(`Server responded with ${response.status}`);
+                }
                 statusMessage.textContent = 'Authentication successful! You can now access Apple Music.';
             } catch (error) {
                 console.error('Authentication failed:', error);

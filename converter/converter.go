@@ -34,6 +34,7 @@ func PrettyString(str string) (string, error) {
 	return prettyJSON.String(), nil
 }
 func GetSpotifyData(UserId, ClientId, ClientSecret string) map[string]map[string]song_info {
+	lib := make(map[string]map[string]song_info)
 	config := &clientcredentials.Config{
 		ClientID:     ClientId,
 		ClientSecret: ClientSecret,
@@ -42,31 +43,30 @@ func GetSpotifyData(UserId, ClientId, ClientSecret string) map[string]map[string
 	accessToken, err := config.Token(context.Background())
 	if err != nil {
 		fmt.Println("Error getting token:", err)
+		return lib
 	}
 	client := spotify.Authenticator{}.NewClient(accessToken)
 	result, err := client.GetPlaylistsForUser(UserId)
-	if err != nil {
+	if err != nil || result == nil {
 		fmt.Println("Error getting playlist:", err)
+		return lib
 	}
-	lib := make(map[string]map[string]song_info)
 
 	for _, playlist := range result.Playlists {
 		log.Println(playlist.Name)
 		tracks, err := client.GetPlaylistTracks(playlist.ID)
-		if err != nil {
+		if err != nil || tracks == nil {
 			fmt.Println("Error getting playlist:", err)
+			continue
 		}
 		lib[playlist.Name] = make(map[string]song_info)
 		for _, track := range tracks.Tracks {
-			// log.Println(track.Track.Name)
-			// log.Println(track.Track.Artists)
-			name := track.Track.Artists[0]
-			// log.Println(name.Name)
-			song := song_info{name: track.Track.Name, artist: name.Name}
-			// print(song.artist)
-
+			artistName := ""
+			if len(track.Track.Artists) > 0 {
+				artistName = track.Track.Artists[0].Name
+			}
+			song := song_info{name: track.Track.Name, artist: artistName}
 			lib[playlist.Name][track.Track.Name] = song
-
 		}
 	}
 	return lib
@@ -100,6 +100,9 @@ func GetAppleMusicData(musicUserToken string, devToken string) map[string]map[st
 	lib := make(map[string]map[string]song_info)
 	playlists, resp, err := client.Me.GetAllLibraryPlaylists(ctx, nil)
 	fmt.Println(playlists, resp, err)
+	if err != nil || playlists == nil {
+		return lib
+	}
 	// fmt.Printf("playlists: %T\n", playlists)
 	for _, playlist := range playlists.Data {
 		// fmt.Printf("playlist: %T\n", playlist)
@@ -109,6 +112,7 @@ func GetAppleMusicData(musicUserToken string, devToken string) map[string]map[st
 		tracks, err := client.Me.GetLibraryPlaylistCatalogTracks(ctx, playlist.Id, 250)
 		if err != nil {
 			log.Println(tracks, err)
+			continue
 		}
 		for _, track := range tracks {
 			// fmt.Println(track.Attributes.Name)
