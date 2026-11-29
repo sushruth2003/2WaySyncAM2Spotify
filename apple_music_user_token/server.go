@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"os"
 
@@ -33,7 +33,8 @@ func main() {
 	})
 	http.HandleFunc("/user-token", func(w http.ResponseWriter, r *http.Request) {
 		// Read the request body
-		body, err := ioutil.ReadAll(r.Body)
+		defer r.Body.Close()
+		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			http.Error(w, "Error reading request body", http.StatusBadRequest)
 			return
